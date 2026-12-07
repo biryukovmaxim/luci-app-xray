@@ -100,12 +100,23 @@ export function dns_rules(proxy, tcp_hijack_inbound_tags, udp_hijack_inbound_tag
     for (let i = dns_port; i <= dns_port + dns_count; i++) {
         push(dns_server_tags, sprintf("dns_server_inbound:%d", i));
     }
+    let dns_direct_ips = [];
+    for (let k in ["default_dns", "fast_dns", "secure_dns"]) {
+        if (proxy[k] != null) {
+            push(dns_direct_ips, parse_ip_port(proxy[k], 53)["ip"]);
+        }
+    }
     let result = [
         {
             type: "field",
             inboundTag: dns_server_tags,
             outboundTag: "dns_server_outbound"
         },
+        ...(length(dns_direct_ips) > 0 ? [{
+            type: "field",
+            ip: uniq(dns_direct_ips),
+            outboundTag: "direct"
+        }] : []),
     ];
     if (proxy.dns_tcp_hijack) {
         push(result, {
